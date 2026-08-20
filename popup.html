@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timestamp Tool</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="app-header">
+        <div class="brand-row">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="img">
+              <path d="M12 6v6l4 2M7.1 3.5A9 9 0 1 1 3 8"/>
+              <path d="M3 3v5h5"/>
+            </svg>
+          </div>
+          <div>
+            <h1>Timestamp Tool</h1>
+            <p>时间戳转换工具</p>
+          </div>
+          <label class="zone-control">
+            <span>时区</span>
+            <select id="timezoneSelect" aria-label="选择时区">
+              <option value="local">本地时间</option>
+              <option value="UTC">UTC</option>
+              <option value="Asia/Shanghai">UTC+8 / 上海</option>
+              <option value="Asia/Tokyo">东京</option>
+              <option value="America/New_York">纽约</option>
+              <option value="Europe/London">伦敦</option>
+            </select>
+          </label>
+        </div>
+        <div class="header-clock">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <time id="headerCurrentTime">----</time>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="功能分类">
+        <button class="tab is-active" id="tabConvert" role="tab" aria-selected="true" aria-controls="panelConvert" data-tab="convert">转换</button>
+        <button class="tab" id="tabCalculate" role="tab" aria-selected="false" aria-controls="panelCalculate" data-tab="calculate">时间计算</button>
+        <button class="tab" id="tabCurrent" role="tab" aria-selected="false" aria-controls="panelCurrent" data-tab="current">当前时间</button>
+      </nav>
+
+      <main class="content">
+        <section class="tab-panel is-active" id="panelConvert" role="tabpanel" aria-labelledby="tabConvert">
+          <article class="card">
+            <div class="card-heading">
+              <div><span class="step-badge">01</span><h2>时间戳 → 日期时间</h2></div>
+              <span class="hint">自动识别秒 / 毫秒</span>
+            </div>
+            <div class="input-action-row">
+              <label class="sr-only" for="timestampInput">Unix 时间戳</label>
+              <input class="mono" id="timestampInput" type="text" inputmode="numeric" autocomplete="off" placeholder="例如 1787201538">
+              <button class="primary-button" id="timestampConvertButton" type="button">转换</button>
+            </div>
+            <p class="field-error" id="timestampError" role="alert"></p>
+            <div class="result-box" id="timestampResult" hidden>
+              <div class="result-row">
+                <span id="selectedZoneLabel">本地时间</span>
+                <code id="timestampLocalResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="timestampLocalResult">复制</button>
+              </div>
+              <div class="result-row">
+                <span>UTC</span>
+                <code id="timestampUtcResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="timestampUtcResult">复制</button>
+              </div>
+              <div class="result-row">
+                <span>ISO 8601</span>
+                <code id="timestampIsoResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="timestampIsoResult">复制</button>
+              </div>
+              <p class="detected-unit" id="timestampDetectedUnit"></p>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-heading">
+              <div><span class="step-badge">02</span><h2>日期时间 → 时间戳</h2></div>
+              <span class="hint" id="dateZoneHint">按本地时间解析</span>
+            </div>
+            <label class="field-label" for="dateTimeTextInput">日期时间</label>
+            <input id="dateTimeTextInput" type="text" autocomplete="off" placeholder="YYYY-MM-DD HH:mm:ss">
+            <div class="picker-row">
+              <span>或使用日期选择器</span>
+              <input id="dateTimePicker" type="datetime-local" step="1" aria-label="日期时间选择器">
+            </div>
+            <button class="primary-button full-width" id="dateConvertButton" type="button">转换为时间戳</button>
+            <p class="field-error" id="dateError" role="alert"></p>
+            <div class="result-box" id="dateResult" hidden>
+              <div class="result-row">
+                <span>秒级</span>
+                <code id="dateSecondsResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="dateSecondsResult">复制</button>
+              </div>
+              <div class="result-row">
+                <span>毫秒级</span>
+                <code id="dateMillisecondsResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="dateMillisecondsResult">复制</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-heading">
+              <div><span class="step-badge">03</span><h2>秒 ↔ 毫秒</h2></div>
+              <span class="hint">输入后自动转换</span>
+            </div>
+            <label class="field-label" for="unitInput">时间戳</label>
+            <input class="mono" id="unitInput" type="text" inputmode="numeric" autocomplete="off" placeholder="输入秒级或毫秒级时间戳">
+            <p class="field-error" id="unitError" role="alert"></p>
+            <div class="result-box" id="unitResult" hidden>
+              <div class="result-row">
+                <span id="unitResultLabel">转换结果</span>
+                <code id="unitResultValue">-</code>
+                <button class="copy-button" type="button" data-copy-target="unitResultValue">复制</button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="tab-panel" id="panelCalculate" role="tabpanel" aria-labelledby="tabCalculate" hidden>
+          <article class="card">
+            <div class="card-heading">
+              <div><span class="step-badge">01</span><h2>快捷时间</h2></div>
+              <span class="hint">基于所选时区</span>
+            </div>
+            <div class="quick-grid">
+              <button type="button" data-quick="now">当前时间</button>
+              <button type="button" data-quick="today-start">今天 00:00:00</button>
+              <button type="button" data-quick="today-end">今天 23:59:59</button>
+              <button type="button" data-quick="yesterday-start">昨天 00:00:00</button>
+              <button type="button" data-quick="yesterday-end">昨天 23:59:59</button>
+              <button type="button" data-quick="tomorrow-start">明天 00:00:00</button>
+              <button type="button" data-quick="tomorrow-end">明天 23:59:59</button>
+            </div>
+            <div class="result-box" id="quickResult" hidden>
+              <div class="result-row">
+                <span>日期时间</span>
+                <code id="quickDateResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="quickDateResult">复制</button>
+              </div>
+              <div class="result-row">
+                <span>秒级</span>
+                <code id="quickSecondsResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="quickSecondsResult">复制</button>
+              </div>
+              <div class="result-row">
+                <span>毫秒级</span>
+                <code id="quickMillisecondsResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="quickMillisecondsResult">复制</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-heading">
+              <div><span class="step-badge">02</span><h2>时间差计算</h2></div>
+              <span class="hint">支持日期或时间戳</span>
+            </div>
+            <div class="stacked-fields">
+              <label for="diffStartInput">开始时间</label>
+              <input id="diffStartInput" type="text" autocomplete="off" placeholder="2026-08-20 09:00:00">
+              <label for="diffEndInput">结束时间</label>
+              <input id="diffEndInput" type="text" autocomplete="off" placeholder="2026-08-22 12:21:15">
+            </div>
+            <button class="primary-button full-width" id="diffCalculateButton" type="button">计算时间差</button>
+            <p class="field-error" id="diffError" role="alert"></p>
+            <div class="result-box" id="diffResult" hidden>
+              <div class="duration-summary">
+                <span>时间差</span>
+                <strong id="diffSummary">-</strong>
+              </div>
+              <div class="result-row">
+                <span>总秒数</span>
+                <code id="diffSecondsResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="diffSecondsResult">复制</button>
+              </div>
+              <div class="result-row">
+                <span>总毫秒</span>
+                <code id="diffMillisecondsResult">-</code>
+                <button class="copy-button" type="button" data-copy-target="diffMillisecondsResult">复制</button>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section class="tab-panel" id="panelCurrent" role="tabpanel" aria-labelledby="tabCurrent" hidden>
+          <article class="current-card">
+            <div class="current-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>
+            </div>
+            <p class="eyebrow" id="currentZoneLabel">当前时间 · 本地时间</p>
+            <time class="large-time" id="currentDateTime">----</time>
+            <time class="millisecond-time" id="currentDateTimeMs">----</time>
+          </article>
+          <article class="card current-values">
+            <div class="result-row large-row">
+              <span>秒级时间戳 <small>10 位左右</small></span>
+              <code id="currentSeconds">-</code>
+              <button class="copy-button" type="button" data-copy-target="currentSeconds">复制</button>
+            </div>
+            <div class="result-row large-row">
+              <span>毫秒级时间戳 <small>13 位左右</small></span>
+              <code id="currentMilliseconds">-</code>
+              <button class="copy-button" type="button" data-copy-target="currentMilliseconds">复制</button>
+            </div>
+          </article>
+          <p class="refresh-note"><span class="pulse-dot" aria-hidden="true"></span> 每秒自动更新</p>
+        </section>
+      </main>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+    <script src="popup.js"></script>
+  </body>
+</html>
